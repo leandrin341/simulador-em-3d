@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="data:," />
+  <title>FEM · Simulador de Electromagnetismo 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("fem_ui_v4") !== "light") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {
+        document.documentElement.classList.add("dark");
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      /* Serious Engineering Workstation — Light Standard (COMSOL / MATLAB / Origin) */
+      --bg-app: #e7eaef;
+      --bg-chrome: #f1f3f6;
+      --bg-pane: #ffffff;
+      --bg-viewport: #dfe5ee;
+      --vp-badge: rgba(30, 41, 59, 0.78);
+      --bg-header-strip: #e6e9ef;
+      --bg-input: #ffffff;
+      --bg-hover: #e2e6ed;
+      --bg-stripe: #f8f9fb;
+      --border: #cfd5df;
+      --border-strong: #b4bcc9;
+      --ink-1: #111827;
+      --ink-2: #374151;
+      --ink-muted: #6b7280;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --accent-border: #93c5fd;
+      --accent-ink: #1e3a8a;
+      --warn-bg: #fef3c7;
+      --warn-border: #d97706;
+      --warn-ink: #92400e;
+      --shadow-drawer: 6px 0 20px rgba(17, 24, 39, 0.14);
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    :root.dark {
+      color-scheme: dark;
+      /* Old-School Matte Black & Industrial Grays Engineering UI */
+      --bg-app: #141517;
+      --bg-chrome: #1b1d20;
+      --bg-pane: #202226;
+      --bg-viewport: #141619;
+      --vp-badge: rgba(209, 213, 219, 0.72);
+      --bg-header-strip: #272a30;
+      --bg-input: #16181b;
+      --bg-hover: #2c2f36;
+      --bg-stripe: #1c1e22;
+      --border: #30333b;
+      --border-strong: #414550;
+      --ink-1: #e5e7eb;
+      --ink-2: #b8bec8;
+      --ink-muted: #808694;
+      --accent: #687c96;
+      --accent-hover: #7a8fa8;
+      --accent-soft: #2a2f37;
+      --accent-border: #556478;
+      --accent-ink: #f3f4f6;
+      --warn-bg: #2a241a;
+      --warn-border: #8a6432;
+      --warn-ink: #e5c07b;
+      --shadow-drawer: 8px 0 24px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg-app);
+    }
+
+    /* Top Desktop Toolstrip */
+    .topbar {
+      height: 40px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 10px;
+      background: var(--bg-chrome);
+      border-bottom: 1px solid var(--border-strong);
+      user-select: none;
+      -webkit-user-select: none;
+      z-index: 40;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-right: 10px;
+      border-right: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-1);
+      letter-spacing: -0.01em;
+    }
+    .brand-sep {
+      color: var(--border-strong);
+      font-weight: 400;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .tb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 3px;
+      background: var(--bg-pane);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tb-btn:hover {
+      background: var(--bg-hover);
+    }
+    .tb-btn.active-toggle {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+    .tb-btn.paused {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-ink);
+      font-weight: 600;
+    }
+    .tb-icon { width: 26px; padding: 0; }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .active-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+      padding-left: 4px;
+    }
+    .hdr-chip {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .hdr-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Main Split-Pane Workbench */
+    .workbench {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Left Model Browser Tree */
+    .sidebar {
+      width: 248px;
+      flex-shrink: 0;
+      background: var(--bg-pane);
+      border-right: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: width 0.16s ease, transform 0.16s ease;
+      z-index: 30;
+    }
+    .workbench.catalog-collapsed .sidebar {
+      width: 0;
+      border-right-width: 0;
+    }
+
+    @media (max-width: 1259px) {
+      .sidebar {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 266px !important;
+        border-right: 1px solid var(--border-strong);
+        box-shadow: var(--shadow-drawer);
+        transform: translateX(0);
+      }
+      .workbench.catalog-collapsed .sidebar {
+        transform: translateX(-104%);
+        box-shadow: none;
+        pointer-events: none;
+      }
+    }
+
+    .pane-titlebar {
+      height: 26px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      background: var(--bg-header-strip);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-2);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .pane-title-left {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      flex: 1;
+      margin-right: 8px;
+    }
+    .pane-title-left > span:first-child {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pane-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .density-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .density-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .density-seg {
+      display: inline-flex;
+      gap: 2px;
+    }
+    .density-seg .mini-btn {
+      padding: 0 5px;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 980px) {
+      .density-lbl { display: none; }
+    }
+    .mini-btn {
+      height: 19px;
+      padding: 0 7px;
+      border-radius: 2px;
+      background: var(--bg-pane);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mini-btn:hover { background: var(--bg-hover); }
+    .mini-btn.active-toggle {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .mini-btn[hidden] { display: none; }
+
+    .search-box {
+      padding: 7px 8px;
+      background: var(--bg-chrome);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 4px 7px;
+    }
+    .search-wrap:focus-within {
+      border-color: var(--accent);
+    }
+    .search-icon { color: var(--ink-muted); display: inline-flex; flex-shrink: 0; }
+    .search-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+    }
+    .search-input::placeholder { color: var(--ink-muted); }
+
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 0 12px;
+    }
+    .nav-group-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      padding: 8px 10px 4px;
+      margin-top: 4px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-stripe);
+    }
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      background: transparent;
+      border: none;
+      border-left: 3px solid transparent;
+      border-bottom: 1px solid transparent;
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      text-align: left;
+      padding: 6px 9px;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.32;
+    }
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--ink-1);
+    }
+    .nav-item.active {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+    .nav-num {
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+      min-width: 16px;
+    }
+    .nav-item.active .nav-num { color: var(--accent); }
+
+    /* Center 3D Graphics Window */
+    .viewport-pane {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-viewport);
+      overflow: hidden;
+    }
+    .viewport-sub {
+      font-weight: 400;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      margin-left: 8px;
+    }
+    .viewport-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-viewport);
+    }
+    .viewport-pane.has-expanded-plot .viewport-stage {
+      flex: 1.02 1 0;
+      min-height: 170px;
+    }
+    .expanded-plot-pane {
+      display: flex;
+      flex-direction: column;
+      flex: 0.98 1 0;
+      min-height: 230px;
+      border-top: 1px solid var(--border-strong);
+      background: var(--bg-pane);
+      overflow: hidden;
+    }
+    .expanded-plot-pane[hidden] { display: none; }
+    .viewport-pane.plot-solo #viewport-3d-titlebar,
+    .viewport-pane.plot-solo #viewport-stage {
+      display: none;
+    }
+    .viewport-pane.plot-solo .expanded-plot-pane {
+      flex: 1 1 0;
+      border-top: none;
+      min-height: 0;
+    }
+    .expanded-plot-body {
+      flex: 1;
+      min-height: 0;
+      padding: 8px 10px;
+      background: var(--bg-pane);
+      display: flex;
+      flex-direction: column;
+    }
+    .scope-expanded {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+    }
+    #canvas-wrap {
+      width: 100%;
+      height: 100%;
+    }
+    .viewport-badge {
+      position: absolute;
+      left: 10px;
+      bottom: 8px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--vp-badge);
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      z-index: 5;
+    }
+    #gizmo-canvas {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      width: 68px;
+      height: 68px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Right Engineering Inspector */
+    .inspector {
+      width: 356px;
+      flex-shrink: 0;
+      background: var(--bg-pane);
+      border-left: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Desktop Folder Tabs */
+    .insp-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      padding: 5px 8px 0;
+      background: var(--bg-header-strip);
+      border-bottom: 1px solid var(--border-strong);
+      flex-shrink: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .insp-tab {
+      height: 27px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 3px 3px 0 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .insp-tab:hover {
+      color: var(--ink-1);
+      background: var(--bg-hover);
+    }
+    .insp-tab.active {
+      background: var(--bg-pane);
+      border-color: var(--border-strong);
+      color: var(--ink-1);
+      margin-bottom: -1px;
+      padding-bottom: 1px;
+    }
+
+    .insp-pane {
+      flex: 1;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+    }
+    .insp-pane.active {
+      display: flex;
+    }
+
+    .sec-hdr {
+      padding: 5px 11px;
+      background: var(--bg-chrome);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-2);
+      flex-shrink: 0;
+    }
+    .sec-hdr-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sec-hdr:first-child { border-top: none; }
+    .sec-body {
+      padding: 8px 11px;
+      background: var(--bg-pane);
+    }
+    .sec-body[hidden] { display: none; }
+    .plot-moved-note {
+      padding: 7px 11px;
+      font-size: 11px;
+      color: var(--ink-muted);
+      background: var(--bg-stripe);
+      border-bottom: 1px solid var(--border);
+    }
+    .plot-moved-note[hidden] { display: none; }
+
+    /* Form Controls */
+    .ctrl-row { margin-bottom: 8px; }
+    .ctrl-row:last-child { margin-bottom: 0; }
+    .ctrl-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 4px;
+    }
+
+    .ctrl-select-wrap {
+      position: relative;
+      width: 100%;
+    }
+    .ctrl-select {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--bg-input);
+      color: var(--ink-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 5px 26px 5px 8px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+    .ctrl-select:focus { border-color: var(--accent); }
+    .ctrl-select-arrow {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--ink-muted);
+      display: flex;
+    }
+
+    /* Flat Engineering Toggle Group */
+    .ctrl-seg {
+      display: flex;
+      flex-wrap: wrap;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      overflow: hidden;
+      background: var(--bg-chrome);
+    }
+    .ctrl-seg-btn {
+      flex: 1 1 auto;
+      padding: 5px 7px;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .ctrl-seg-btn:last-child { border-right: none; }
+    .ctrl-seg-btn:hover { background: var(--bg-hover); }
+    .ctrl-seg-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Crisp Linear Sliders + Recessed Numeric Box */
+    .ctrl-range-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: 4px;
+    }
+    .ctrl-val {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-1);
+      background: var(--bg-stripe);
+      border: 1px solid var(--border-strong);
+      padding: 1px 6px;
+      border-radius: 3px;
+      min-width: 48px;
+      text-align: right;
+    }
+    .ctrl-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 2px;
+      background: linear-gradient(to right, var(--accent) var(--pct, 50%), var(--border-strong) var(--pct, 50%));
+      cursor: pointer;
+      outline: none;
+      margin: 5px 0 3px;
+    }
+    .ctrl-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 17px;
+      border-radius: 2px;
+      background: var(--accent);
+      border: 1.5px solid var(--ink-1);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      cursor: ew-resize;
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+    .ctrl-range::-webkit-slider-thumb:hover {
+      background: var(--accent-hover);
+      transform: scaleY(1.06);
+    }
+    .ctrl-range::-moz-range-track {
+      height: 5px;
+      border-radius: 2px;
+      background: var(--border-strong);
+    }
+    .ctrl-range::-moz-range-thumb {
+      width: 14px;
+      height: 17px;
+      border-radius: 2px;
+      background: var(--accent);
+      border: 1.5px solid var(--ink-1);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      cursor: ew-resize;
+    }
+    .ctrl-btn {
+      width: 100%;
+      background: var(--bg-chrome);
+      color: var(--ink-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 6px 10px;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { background: var(--bg-hover); }
+
+    /* Scientific Figure Box */
+    #plot-wrap { display: none; }
+    .scope-bezel {
+      border: 1px solid var(--border-strong);
+      border-radius: 2px;
+      background: var(--bg-pane);
+      overflow: hidden;
+    }
+    #plot-slot-side #plot-canvas {
+      width: 100%;
+      height: 185px;
+      display: block;
+      cursor: zoom-in;
+    }
+    #plot-slot-main #plot-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: zoom-out;
+    }
+
+    /* Engineering 2-Column Data Table */
+    .ro-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--border);
+    }
+    .ro-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    .ro-row:nth-child(even) { background: var(--bg-stripe); }
+    .ro-row:last-child { border-bottom: none; }
+    .ro-k { color: var(--ink-muted); font-weight: 500; }
+    .ro-v {
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-1);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .goto-theory-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 3px;
+      background: var(--bg-chrome);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .goto-theory-btn:hover { background: var(--bg-hover); }
+
+    /* Equations & Reference Sheet */
+    .formula-text {
+      font-size: 12px;
+      line-height: 1.62;
+      color: var(--ink-2);
+    }
+    .formula-text b { color: var(--ink-1); font-weight: 700; }
+    .exam-note-wrap {
+      padding: 10px 12px;
+      background: var(--bg-stripe);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      font-size: 12px;
+      line-height: 1.56;
+      color: var(--ink-2);
+    }
+    .exam-note-tag {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-1);
+      margin-bottom: 4px;
+    }
+    .biblio-wrap {
+      padding: 9px 12px;
+      font-size: 11.5px;
+      line-height: 1.52;
+      color: var(--ink-2);
+      background: var(--bg-pane);
+    }
+    .biblio-wrap b { color: var(--ink-1); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+
+    .workbench.zen-3d .sidebar,
+    .workbench.zen-3d .inspector {
+      display: none !important;
+    }
+
+    @media (max-width: 1080px) {
+      .topbar {
+        height: auto;
+        min-height: 40px;
+        flex-wrap: wrap;
+        padding: 5px 10px;
+        gap: 6px;
+      }
+      .top-left { min-width: 240px; }
+    }
+
+    @media (max-width: 820px) {
+      html, body { overflow: auto; }
+      .app-shell { height: auto; min-height: 100vh; }
+      .topbar { height: auto; flex-wrap: wrap; padding: 6px 8px; }
+      .workbench { flex-direction: column; overflow: visible; }
+      .sidebar { position: fixed; top: 0; bottom: 0; }
+      .viewport-pane { height: 440px; flex: none; }
+      .viewport-pane.has-expanded-plot { height: 680px; }
+      .viewport-pane.has-expanded-plot.plot-solo { height: 360px; }
+      #plot-slot-side #plot-canvas { height: 220px; }
+      .inspector { width: 100%; border-left: none; border-top: 1px solid var(--border-strong); }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        max-width: 100%;
+        overflow-x: hidden;
+      }
+      .toolbar {
+        width: 100%;
+        max-width: 100%;
+        flex-shrink: 1;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .top-left {
+        flex-wrap: wrap;
+        min-width: 0;
+        width: 100%;
+      }
+      .active-meta {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .pane-actions, .density-ctrl {
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      #viewport-3d-titlebar {
+        height: auto;
+        min-height: 26px;
+        flex-wrap: wrap;
+        padding: 4px 8px;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="top-left">
+        <div class="brand">
+          <span class="brand-name">FEM</span>
+          <span class="brand-sep">/</span>
+          <span class="brand-sub">Electromagnetismo 3D</span>
+        </div>
+
+        <button class="tb-btn active-toggle" id="btn-catalog" type="button" title="Mostrar u ocultar árbol de módulos">Módulos</button>
+
+        <div class="stepper">
+          <button class="tb-btn tb-icon" id="btn-prev" type="button" title="Módulo anterior" aria-label="Anterior">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="tb-btn tb-icon" id="btn-next" type="button" title="Módulo siguiente" aria-label="Siguiente">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <div class="active-meta">
+          <span class="hdr-chip" id="hdr-group">01/20</span>
+          <span class="hdr-title" id="hdr-title">Cargando...</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="tb-btn" id="btn-play" type="button">Pausar</button>
+        <button class="tb-btn active-toggle" id="btn-grid" type="button">Grilla</button>
+        <button class="tb-btn active-toggle" id="btn-labels" type="button">Etiquetas</button>
+        <button class="tb-btn" id="btn-reset-cam" type="button">Centrar vista</button>
+        <button class="tb-btn" id="btn-reset-mod" type="button">Restablecer</button>
+        <button class="tb-btn" id="btn-theme" type="button">Modo Claro</button>
+      </div>
+    </header>
+
+    <div class="workbench" id="workbench">
+      <aside class="sidebar" id="sidebar-panel">
+        <div class="pane-titlebar">
+          <span>Árbol de Modelos (20)</span>
+        </div>
+        <div class="search-box">
+          <div class="search-wrap">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input id="module-search" class="search-input" type="text" placeholder="Buscar módulo..." />
+          </div>
+        </div>
+        <div class="nav-scroll" id="module-nav"></div>
+      </aside>
+
+      <main class="viewport-pane" id="viewport-pane">
+        <div class="pane-titlebar" id="viewport-3d-titlebar">
+          <div class="pane-title-left">
+            <span>Vista Gráfica 3D</span>
+            <span class="viewport-sub" id="hdr-subtitle"></span>
+          </div>
+          <div class="pane-actions">
+            <div class="density-ctrl" title="Densidad de vectores y líneas de campo (qué tan tupido se muestra)">
+              <span class="density-lbl">Densidad campo:</span>
+              <div class="density-seg" id="density-seg">
+                <button type="button" class="mini-btn" data-dens="0.25">25%</button>
+                <button type="button" class="mini-btn" data-dens="0.5">50%</button>
+                <button type="button" class="mini-btn active-toggle" data-dens="0.75">75%</button>
+                <button type="button" class="mini-btn" data-dens="1">100%</button>
+              </div>
+            </div>
+            <button type="button" class="mini-btn" id="btn-vp-plot" title="Ver gráfico 2D ampliado debajo de la vista 3D" hidden>Ampliar gráfico</button>
+            <button type="button" class="mini-btn" id="btn-vp-zen" title="Ocultar paneles laterales para ampliar la vista 3D">Solo 3D</button>
+          </div>
+        </div>
+        <div class="viewport-stage" id="viewport-stage">
+          <div id="canvas-wrap"></div>
+          <div class="viewport-badge" id="viewport-badge">Rotar: clic izq. · Zoom: rueda · Desplazar: clic der.</div>
+          <canvas id="gizmo-canvas" width="136" height="136"></canvas>
+        </div>
+        <div class="expanded-plot-pane" id="expanded-plot-pane" hidden>
+          <div class="pane-titlebar">
+            <span>Gráfico 2D en tiempo real · Vista Ampliada</span>
+            <div class="pane-actions">
+              <button type="button" class="mini-btn" id="btn-plot-solo" title="Expandir el gráfico a toda el área central">Solo Gráfico</button>
+              <button type="button" class="mini-btn" id="btn-plot-collapse" title="Devolver el gráfico al panel lateral">Contraer</button>
+            </div>
+          </div>
+          <div class="expanded-plot-body">
+            <div class="scope-bezel scope-expanded" id="plot-slot-main"></div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="inspector">
+        <div class="insp-tabs">
+          <button class="insp-tab active" id="tab-sim" type="button">Parámetros y Gráfica</button>
+          <button class="insp-tab" id="tab-theory" type="button">Modelo Teórico</button>
+        </div>
+
+        <div class="insp-pane active" id="pane-sim">
+          <div class="sec-hdr">Parámetros de entrada</div>
+          <div class="sec-body" id="controls-container"></div>
+
+          <div id="plot-wrap">
+            <div class="sec-hdr sec-hdr-flex">
+              <span>Gráfico 2D en tiempo real</span>
+              <button type="button" class="mini-btn" id="btn-expand-plot" title="Ampliar gráfico 2D (o doble clic sobre el gráfico)">Ampliar</button>
+            </div>
+            <div class="plot-moved-note" id="plot-moved-note" hidden>Visualizando gráfico ampliado en el panel central.</div>
+            <div class="sec-body" id="plot-side-body">
+              <div class="scope-bezel" id="plot-slot-side">
+                <canvas id="plot-canvas" title="Doble clic para ampliar o contraer"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-hdr">Resultados calculados</div>
+          <div class="sec-body">
+            <div class="ro-table" id="readout-container"></div>
+          </div>
+
+          <div class="sec-body" style="padding-top: 2px;">
+            <button class="goto-theory-btn" id="btn-goto-theory" type="button">
+              <span>Consultar ecuaciones y referencia teórica</span>
+              <span>›</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="insp-pane" id="pane-theory">
+          <div class="sec-hdr">Ecuaciones de gobierno</div>
+          <div class="sec-body">
+            <div class="formula-text" id="formula-container"></div>
+          </div>
+
+          <div class="sec-hdr">Notas de análisis</div>
+          <div class="exam-note-wrap">
+            <span class="exam-note-tag">Observaciones clave</span>
+            <div id="exam-note-container"></div>
+          </div>
+
+          <div class="sec-hdr">Bibliografía y referencia de cátedra</div>
+          <div class="biblio-wrap" id="biblio-container"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js" defer></script>
+  <script src="vendor/OrbitControls.js" defer></script>
+  <script src="js/helpers3d.js?v=13" defer></script>
+  <script src="js/scenes_p1.js?v=14" defer></script>
+  <script src="js/scenes_p2.js?v=13" defer></script>
+  <script src="js/scenes_c12_c13.js?v=16" defer></script>
+  <script src="js/scenes_clases_ext.js?v=17" defer></script>
+  <script src="js/app.js?v=12" defer></script>
+</body>
+</html>

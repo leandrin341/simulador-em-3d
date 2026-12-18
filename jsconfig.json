@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "none",
+    "allowJs": true,
+    "checkJs": false
+  },
+  "typeAcquisition": {
+    "enable": true,
+    "include": ["three"]
+  },
+  "include": [
+    "js/**/*.js",
+    "vendor/**/*.js"
+  ],
+  "exclude": [
+    "node_modules",
+    ".vercel"
+  ]
+}
